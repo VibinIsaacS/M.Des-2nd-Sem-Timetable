@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>M26 M.Des — Timetable &amp; Professional Electives</title>
+<style>
+  :root {
+    --bg: #f4f6fb;
+    --card: #ffffff;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+    --teal-bg: #dff7f5;
+    --teal-border: #8be0d9;
+    --teal-badge: #9be8e2;
+    --orange-bg: #ffeed9;
+    --orange-border: #f8c687;
+    --orange-badge: #fad4a5;
+    --purple: #7c3aed;
+    --teal-dot: #0d9488;
+    --orange-dot: #ea580c;
+    --blue: #2563eb;
+    --radius: 14px;
+  }
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    overflow-x: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    padding: 12px 12px calc(24px + env(safe-area-inset-bottom));
+  }
+  .container {
+    max-width: 1200px;
+    margin: 0 auto;
+    width: 100%;
+  }
+
+  /* Topbar */
+  .topbar {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    margin-bottom: 12px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  }
+  .title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .m26-pill {
+    background: #dcfce7;
+    color: #166534;
+    font-weight: 700;
+    font-size: 11px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    letter-spacing: 0.3px;
+    flex-shrink: 0;
+  }
+  h1 {
+    margin: 0;
+    font-size: 17px;
+    line-height: 1.25;
+    font-weight: 700;
+  }
+  .subtitle {
+    font-size: 12.5px;
+    color: var(--muted);
+    margin-top: 4px;
+    line-height: 1.4;
+  }
+  .controls {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+  }
+  select, input[type="search"], button {
+    font-family: inherit;
+    font-size: 14px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: #fff;
+    color: var(--text);
+    min-height: 42px;
+  }
+  select, input[type="search"] {
+    width: 100%;
+    max-width: 100%;
+  }
+  button.primary {
+    width: 100%;
+    background: var(--blue);
+    color: #fff;
+    border-color: var(--blue);
+    cursor: pointer;
+    font-weight: 600;
+    text-align: center;
+  }
+  button.primary:active {
+    opacity: 0.9;
+    transform: scale(0.99);
+  }
+
+  /* Tabs - mobile segmented control */
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-bottom: 12px;
+    background: #e9eef7;
+    padding: 4px;
+    border-radius: 12px;
+  }
+  .tab-btn {
+    padding: 9px 6px;
+    border-radius: 9px;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 12.5px;
+    line-height: 1.2;
+    color: var(--muted);
+    text-align: center;
+    min-height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s, color 0.15s, box-shadow 0.15s;
+  }
+  .tab-btn.active {
+    background: var(--card);
+    color: var(--blue);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
+  }
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* Timetable Card & Legend */
+  .tt-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px;
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    align-items: center;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+  }
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+  .filter-note {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--blue);
+    background: #eff6ff;
+    border: 1px solid #dbeafe;
+    border-radius: 8px;
+    padding: 7px 10px;
+    margin-bottom: 12px;
+    line-height: 1.35;
+  }
+  .filter-note.default-note {
+    color: var(--muted);
+    background: #f8fafc;
+    border-color: var(--border);
+    font-weight: 500;
+  }
+
+  /* Mobile-first Timetable Agenda */
+  .tt-mobile {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .day-card {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    background: #fcfdff;
+  }
+  .day-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    background: #f1f5f9;
+    border-bottom: 1px solid var(--border);
+  }
+  .day-header strong {
+    font-size: 14px;
+    letter-spacing: 0.4px;
+  }
+  .day-header span {
+    font-size: 11.5px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .half-section {
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .half-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .lunch-bar {
+    background: repeating-linear-gradient(-45deg, #f8fafc, #f8fafc 6px, #f1f5f9 6px, #f1f5f9 12px);
+    border-top: 1px dashed var(--border);
+    border-bottom: 1px dashed var(--border);
+    padding: 6px 12px;
+    text-align: center;
+    font-size: 11px;
+    font-weight: 700;
+    color: #94a3b8;
+    letter-spacing: 2px;
+  }
+
+  /* Desktop grid hidden on mobile */
+  .tt-grid {
+    display: none;
+  }
+
+  /* Class Block */
+  .block {
+    border-radius: 10px;
+    padding: 11px 12px;
+    cursor: pointer;
+    transition: transform 0.12s, box-shadow 0.12s, opacity 0.15s;
+    border: 1.5px solid transparent;
+  }
+  .block:active {
+    transform: scale(0.99);
+  }
+  .block.T { background: var(--teal-bg); border-color: var(--teal-border); }
+  .block.P { background: var(--orange-bg); border-color: var(--orange-border); }
+  .block.dimmed { opacity: 0.25; }
+  .block.highlighted { box-shadow: 0 0 0 2px var(--blue); }
+  .block-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .block-badges {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .block-code { font-weight: 700; font-size: 13px; }
+  .slot-pill {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 6px;
+    white-space: nowrap;
+  }
+  .T .slot-pill { background: var(--teal-badge); color: #0f766e; }
+  .P .slot-pill { background: var(--orange-badge); color: #9a3412; }
+  .count-pill {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.88);
+    color: var(--text);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .block-title {
+    font-weight: 700;
+    font-size: 14px;
+    margin: 6px 0 4px;
+    line-height: 1.3;
+  }
+  .block-meta {
+    font-size: 12px;
+    color: #334155;
+    line-height: 1.4;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 8px;
+  }
+  .block-names {
+    margin-top: 9px;
+    padding-top: 9px;
+    border-top: 1px dashed rgba(0,0,0,0.16);
+    font-size: 12px;
+    line-height: 1.5;
+    display: none;
+  }
+  .block.open .block-names { display: block; }
+  .names-list {
+    margin: 4px 0 0;
+    padding-left: 18px;
+  }
+  .names-list li {
+    margin-bottom: 2px;
+  }
+  .names-list .reg-muted {
+    color: #475569;
+    font-size: 11px;
+  }
+
+  /* Electives Grid */
+  .grid-cards {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .subj-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 13px 14px;
+  }
+  .subj-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .track-tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+  .track-a { background: #e0f2fe; color: #0369a1; }
+  .track-b { background: #f3e8ff; color: #7e22ce; }
+  .subj-card h3 {
+    margin: 5px 0 0;
+    font-size: 15px;
+    line-height: 1.3;
+  }
+  .roster {
+    margin: 8px 0 0;
+    padding-left: 20px;
+    font-size: 13px;
+    line-height: 1.65;
+  }
+  .roster li {
+    word-break: break-word;
+  }
+  .roster span.reg {
+    color: var(--muted);
+    font-size: 11.5px;
+    margin-left: 4px;
+    white-space: nowrap;
+  }
+
+  /* Students: Mobile Cards + Desktop Table */
+  .search-wrap {
+    margin-bottom: 10px;
+  }
+  .student-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .st-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+  }
+  .st-card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .st-name {
+    font-weight: 700;
+    font-size: 14px;
+    line-height: 1.3;
+  }
+  .st-reg {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .st-tracks {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .st-track-box {
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 12.5px;
+    line-height: 1.45;
+  }
+  .st-track-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    margin-bottom: 3px;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+  }
+  .st-credits {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding-top: 8px;
+    border-top: 1px dashed var(--border);
+    font-size: 12px;
+  }
+  .st-credits div span {
+    display: block;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .table-wrap {
+    display: none;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow-x: auto;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+  th { background: #f8fafc; font-weight: 700; position: sticky; top: 0; }
+  .badge-ok {
+    background: #dcfce7;
+    color: #166534;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: 11px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .badge-diff {
+    background: #fef3c7;
+    color: #92400e;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: 11px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  /* Tablet / Desktop enhancements */
+  @media (min-width: 680px) {
+    body { padding: 18px 20px; }
+    .topbar {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 20px;
+    }
+    .controls {
+      flex-direction: row;
+      width: auto;
+      flex-shrink: 0;
+    }
+    select { width: auto; min-width: 240px; }
+    button.primary { width: auto; white-space: nowrap; }
+    .tabs {
+      display: flex;
+      background: transparent;
+      padding: 0;
+      gap: 8px;
+    }
+    .tab-btn {
+      border: 1px solid var(--border);
+      background: var(--card);
+      padding: 9px 16px;
+      font-size: 13px;
+    }
+    .tab-btn.active {
+      background: var(--blue);
+      color: #fff;
+      border-color: var(--blue);
+    }
+    .grid-cards {
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 14px;
+    }
+    .search-wrap input[type="search"] {
+      max-width: 320px;
+    }
+  }
+
+  @media (min-width: 960px) {
+    .tt-mobile { display: none; }
+    .tt-grid {
+      display: grid;
+      grid-template-columns: 100px 1fr 56px 1fr;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .tt-head {
+      background: #f8fafc; padding: 10px 12px; font-size: 12px; font-weight: 700;
+      border-bottom: 1px solid var(--border); color: var(--muted); text-align: center;
+    }
+    .tt-day {
+      padding: 14px 12px; border-bottom: 1px solid var(--border); border-right: 1px solid var(--border);
+      background: #fcfdff; display: flex; flex-direction: column; justify-content: center;
+    }
+    .tt-day strong { font-size: 14px; }
+    .tt-day span { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .tt-cell {
+      padding: 8px; border-bottom: 1px solid var(--border); border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; gap: 8px; justify-content: center;
+    }
+    .tt-lunch {
+      border-bottom: 1px solid var(--border); border-right: 1px solid var(--border);
+      background: repeating-linear-gradient(-45deg, #f8fafc, #f8fafc 6px, #f1f5f9 6px, #f1f5f9 12px);
+      writing-mode: vertical-rl; text-orientation: upright; display: flex;
+      align-items: center; justify-content: center; font-size: 11px; font-weight: 700;
+      color: #94a3b8; letter-spacing: 3px;
+    }
+    .student-cards { display: none; }
+    .table-wrap { display: block; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="topbar">
+    <div>
+      <div class="title-wrap">
+        <span class="m26-pill">M26</span>
+        <h1>M.Des — Timetable &amp; Electives</h1>
+      </div>
+      <div class="subtitle">Tap any class block to view enrolled students, or filter by student below.</div>
+    </div>
+    <div class="controls">
+      <select id="studentFilter" aria-label="Filter by student">
+        <option value="">All Students (Full Roster)</option>
+      </select>
+      <button class="primary" onclick="toggleAllBlocks()">Expand / Collapse All Names</button>
+    </div>
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button class="tab-btn active" onclick="switchTab('tt', this)">Timetable</button>
+    <button class="tab-btn" onclick="switchTab('electives', this)">15 Electives</button>
+    <button class="tab-btn" onclick="switchTab('students', this)">Students (23)</button>
+  </div>
+
+  <div id="tab-tt" class="panel active">
+    <div class="tt-card">
+      <div class="legend">
+        <span class="legend-item"><span class="dot" style="background:var(--purple)"></span>Lecture</span>
+        <span class="legend-item"><span class="dot" style="background:var(--teal-dot)"></span>Tutorial / Studio (T)</span>
+        <span class="legend-item"><span class="dot" style="background:var(--orange-dot)"></span>Practice / Offsite (P)</span>
+      </div>
+      <div class="filter-note default-note" id="filterNote"></div>
+      <div class="tt-mobile" id="ttMobile"></div>
+      <div class="tt-grid" id="ttGrid"></div>
+    </div>
+  </div>
+
+  <div id="tab-electives" class="panel">
+    <div class="grid-cards" id="electivesGrid"></div>
+  </div>
+
+  <div id="tab-students" class="panel">
+    <div class="search-wrap">
+      <input type="search" id="studentSearch" placeholder="Search student name or reg. no..." />
+    </div>
+    <div class="student-cards" id="studentCards"></div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>S.No</th>
+            <th>Reg. No</th>
+            <th>Name</th>
+            <th>Track A (ID) Electives</th>
+            <th>Track B (UI/UX) Electives</th>
+            <th>Poll Cr (A/B/Tot)</th>
+            <th>V-SIGN Sheet (A/B/Tot)</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="studentTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+const DATA = {"students": [{"sno": "1", "reg": "26MDG0001", "name": "SAKTHI SANJANA V", "vs_a": 24, "vs_b": 0, "vs_tot": 24, "track_a": ["Simple Product Design", "Furniture Design", "Digital Modelling", "Retail and Space Design"], "track_b": []}, {"sno": "2", "reg": "26MDG0002", "name": "PINGALE KUNAL RAJESH", "vs_a": 24, "vs_b": 0, "vs_tot": 24, "track_a": ["Simple Product Design", "CMF and Material Innovation", "Furniture Design", "Mobility Design"], "track_b": []}, {"sno": "3", "reg": "26MDG0003", "name": "ABHI SATOEYA", "vs_a": 6, "vs_b": 24, "vs_tot": 30, "track_a": ["Simple Product Design"], "track_b": ["Immersive Experience Design", "Interaction Design", "Design Systems", "UX Evaluation Methods"]}, {"sno": "4", "reg": "26MDG0004", "name": "AKAASH P R", "vs_a": 24, "vs_b": 6, "vs_tot": 30, "track_a": ["Simple Product Design", "CMF and Material Innovation", "Furniture Design", "Toy Design"], "track_b": ["Immersive Experience Design"]}, {"sno": "5", "reg": "26MDG0005", "name": "SMITI GLORIA C", "vs_a": 0, "vs_b": 0, "vs_tot": 0, "track_a": [], "track_b": []}, {"sno": "6", "reg": "26MDG0006", "name": "HARSHINI S K", "vs_a": 24, "vs_b": 12, "vs_tot": 36, "track_a": ["Simple Product Design", "CMF and Material Innovation", "Furniture Design", "Digital Modelling"], "track_b": ["Immersive Experience Design", "Game Design"]}, {"sno": "7", "reg": "26MDG0007", "name": "TAMIL SELVAN C", "vs_a": 30, "vs_b": 0, "vs_tot": 30, "track_a": ["Simple Product Design", "CMF and Material Innovation", "Furniture Design", "Toy Design", "Mobility Design"], "track_b": []}, {"sno": "8", "reg": "26MDG0008", "name": "SHRUTI SRINIVASAN", "vs_a": 0, "vs_b": 30, "vs_tot": 30, "track_a": [], "track_b": ["Immersive Experience Design", "Interaction Design", "Design Systems", "UX Evaluation Methods", "Graphics and Information Design", "Wireframing and Prototyping"]}, {"sno": "9", "reg": "26MDG0009", "name": "AAKASH K V", "vs_a": 24, "vs_b": 6, "vs_tot": 30, "track_a": ["Simple Product Design", "CMF and Material Innovation", "Furniture Design", "Toy Design"], "track_b": ["Game Design"]}, {"sno": "10", "reg": "26MDG0010", "name": "SAMADRITA NANDY", "vs_a": 6, "vs_b": 12, "vs_tot": 18, "track_a": ["Simple Product Design"], "track_b": ["Interaction Design", "Graphics and Information Design", "Experimental Typography"]}, {"sno": "11", "reg": "26MDG0011", "name": "KESHIKA J", "vs_a": 24, "vs_b": 6, "vs_tot": 30, "track_a": ["Furniture Design", "Toy Design", "Mobility Design", "Retail and Space Design"], "track_b": ["Interaction Design"]}, {"sno": "12", "reg": "26MDG0012", "name": "SHREYAS CHERIAN MONCY", "vs_a": 18, "vs_b": 12, "vs_tot": 30, "track_a": ["CMF and Material Innovation", "Furniture Design", "Digital Modelling"], "track_b": ["Immersive Experience Design", "Interaction Design"]}, {"sno": "13", "reg": "26MDG0013", "name": "SNEHA SEN", "vs_a": 12, "vs_b": 18, "vs_tot": 30, "track_a": ["CMF and Material Innovation", "Digital Modelling"], "track_b": ["Immersive Experience Design", "Interaction Design", "Design Systems"]}, {"sno": "14", "reg": "26MDG0013*", "name": "TANYA MEHAK P", "vs_a": 24, "vs_b": 12, "vs_tot": 36, "track_a": ["Simple Product Design", "CMF and Material Innovation", "Digital Modelling", "Mobility Design"], "track_b": ["Interaction Design"]}, {"sno": "15", "reg": "26MDG0015", "name": "HARINI M", "vs_a": 30, "vs_b": 6, "vs_tot": 36, "track_a": ["Simple Product Design", "CMF and Material Innovation", "Furniture Design", "Digital Modelling", "Toy Design"], "track_b": ["Immersive Experience Design"]}, {"sno": "16", "reg": "26MDG0016", "name": "SARATHISHWARAN M", "vs_a": 24, "vs_b": 0, "vs_tot": 24, "track_a": ["Simple Product Design", "Digital Modelling", "Mobility Design", "Retail and Space Design"], "track_b": []}, {"sno": "17", "reg": "26MDG0017", "name": "SAMIKSHA SINHA", "vs_a": 6, "vs_b": 24, "vs_tot": 30, "track_a": ["Simple Product Design"], "track_b": ["Interaction Design", "Design Systems", "UX Evaluation Methods", "Wireframing and Prototyping"]}, {"sno": "18", "reg": "26MDG0018", "name": "CHARAN RAJ D K", "vs_a": 18, "vs_b": 6, "vs_tot": 24, "track_a": ["Simple Product Design", "CMF and Material Innovation", "Digital Modelling"], "track_b": ["Immersive Experience Design"]}, {"sno": "19", "reg": "26MDG0019", "name": "MIRDULA M", "vs_a": 24, "vs_b": 12, "vs_tot": 36, "track_a": ["CMF and Material Innovation", "Furniture Design", "Digital Modelling", "Toy Design"], "track_b": ["Immersive Experience Design", "Game Design"]}, {"sno": "20", "reg": "26MDG0020", "name": "VIBIN ISAAC S", "vs_a": 6, "vs_b": 24, "vs_tot": 30, "track_a": ["CMF and Material Innovation"], "track_b": ["Immersive Experience Design", "Interaction Design", "Design Systems", "UX Evaluation Methods"]}, {"sno": "21", "reg": "26MDG0021", "name": "SREEJATA MUKHERJEE", "vs_a": 0, "vs_b": 18, "vs_tot": 18, "track_a": [], "track_b": ["Immersive Experience Design", "Interaction Design", "Design Systems", "Game Design"]}, {"sno": "22", "reg": "26MDG0022", "name": "GURU RAM SARAN K P", "vs_a": 24, "vs_b": 0, "vs_tot": 24, "track_a": ["Simple Product Design", "CMF and Material Innovation", "Furniture Design", "Toy Design"], "track_b": []}, {"sno": "23", "reg": "26MDG0023", "name": "LAKSHMI ANANDA KUMAR", "vs_a": 24, "vs_b": 12, "vs_tot": 36, "track_a": ["CMF and Material Innovation", "Furniture Design", "Digital Modelling", "Toy Design"], "track_b": ["Immersive Experience Design", "Game Design"]}], "subjects": [{"track": "Track A (ID)", "subject": "Simple Product Design", "count": 14, "enrolled": [{"name": "SAKTHI SANJANA V", "reg": "26MDG0001", "wa": "Sanjana VIT"}, {"name": "SARATHISHWARAN M", "reg": "26MDG0016", "wa": "Sarathy VIT"}, {"name": "AAKASH K V", "reg": "26MDG0009", "wa": "Aakash VIT"}, {"name": "AKAASH P R", "reg": "26MDG0004", "wa": "Akaash VFX VIT"}, {"name": "GURU RAM SARAN K P", "reg": "26MDG0022", "wa": "Guru VIT"}, {"name": "PINGALE KUNAL RAJESH", "reg": "26MDG0002", "wa": "~ Kunal Pingale"}, {"name": "TAMIL SELVAN C", "reg": "26MDG0007", "wa": "Thamizh Anna VIT"}, {"name": "SAMADRITA NANDY", "reg": "26MDG0010", "wa": "~ Disha"}, {"name": "HARSHINI S K", "reg": "26MDG0006", "wa": "Harshini VIT"}, {"name": "SAMIKSHA SINHA", "reg": "26MDG0017", "wa": "Samiksha VIT"}, {"name": "ABHI SATOEYA", "reg": "26MDG0003", "wa": "Abhi VIT"}, {"name": "HARINI M", "reg": "26MDG0015", "wa": "Harini VIT"}, {"name": "CHARAN RAJ D K", "reg": "26MDG0018", "wa": "Charan Raj VIT"}, {"name": "TANYA MEHAK P", "reg": "26MDG0013*", "wa": "Tanya VIT"}]}, {"track": "Track A (ID)", "subject": "CMF and Material Innovation", "count": 14, "enrolled": [{"name": "VIBIN ISAAC S", "reg": "26MDG0020", "wa": "You"}, {"name": "AAKASH K V", "reg": "26MDG0009", "wa": "Aakash VIT"}, {"name": "AKAASH P R", "reg": "26MDG0004", "wa": "Akaash VFX VIT"}, {"name": "SHREYAS CHERIAN MONCY", "reg": "26MDG0012", "wa": "Shreyas VIT"}, {"name": "GURU RAM SARAN K P", "reg": "26MDG0022", "wa": "Guru VIT"}, {"name": "PINGALE KUNAL RAJESH", "reg": "26MDG0002", "wa": "~ Kunal Pingale"}, {"name": "TAMIL SELVAN C", "reg": "26MDG0007", "wa": "Thamizh Anna VIT"}, {"name": "SNEHA SEN", "reg": "26MDG0013", "wa": "~ SNS"}, {"name": "HARSHINI S K", "reg": "26MDG0006", "wa": "Harshini VIT"}, {"name": "HARINI M", "reg": "26MDG0015", "wa": "Harini VIT"}, {"name": "MIRDULA M", "reg": "26MDG0019", "wa": "Mirdhula VIT"}, {"name": "CHARAN RAJ D K", "reg": "26MDG0018", "wa": "Charan Raj VIT"}, {"name": "TANYA MEHAK P", "reg": "26MDG0013*", "wa": "Tanya VIT"}, {"name": "LAKSHMI ANANDA KUMAR", "reg": "26MDG0023", "wa": "Lakshmi VIT"}]}, {"track": "Track A (ID)", "subject": "Furniture Design", "count": 12, "enrolled": [{"name": "SAKTHI SANJANA V", "reg": "26MDG0001", "wa": "Sanjana VIT"}, {"name": "AAKASH K V", "reg": "26MDG0009", "wa": "Aakash VIT"}, {"name": "AKAASH P R", "reg": "26MDG0004", "wa": "Akaash VFX VIT"}, {"name": "SHREYAS CHERIAN MONCY", "reg": "26MDG0012", "wa": "Shreyas VIT"}, {"name": "GURU RAM SARAN K P", "reg": "26MDG0022", "wa": "Guru VIT"}, {"name": "KESHIKA J", "reg": "26MDG0011", "wa": "Keshika VIT"}, {"name": "PINGALE KUNAL RAJESH", "reg": "26MDG0002", "wa": "~ Kunal Pingale"}, {"name": "TAMIL SELVAN C", "reg": "26MDG0007", "wa": "Thamizh Anna VIT"}, {"name": "HARSHINI S K", "reg": "26MDG0006", "wa": "Harshini VIT"}, {"name": "HARINI M", "reg": "26MDG0015", "wa": "Harini VIT"}, {"name": "MIRDULA M", "reg": "26MDG0019", "wa": "Mirdhula VIT"}, {"name": "LAKSHMI ANANDA KUMAR", "reg": "26MDG0023", "wa": "Lakshmi VIT"}]}, {"track": "Track A (ID)", "subject": "Digital Modelling", "count": 10, "enrolled": [{"name": "SAKTHI SANJANA V", "reg": "26MDG0001", "wa": "Sanjana VIT"}, {"name": "SARATHISHWARAN M", "reg": "26MDG0016", "wa": "Sarathy VIT"}, {"name": "SHREYAS CHERIAN MONCY", "reg": "26MDG0012", "wa": "Shreyas VIT"}, {"name": "SNEHA SEN", "reg": "26MDG0013", "wa": "~ SNS"}, {"name": "HARSHINI S K", "reg": "26MDG0006", "wa": "Harshini VIT"}, {"name": "HARINI M", "reg": "26MDG0015", "wa": "Harini VIT"}, {"name": "MIRDULA M", "reg": "26MDG0019", "wa": "Mirdhula VIT"}, {"name": "CHARAN RAJ D K", "reg": "26MDG0018", "wa": "Charan Raj VIT"}, {"name": "TANYA MEHAK P", "reg": "26MDG0013*", "wa": "Tanya VIT"}, {"name": "LAKSHMI ANANDA KUMAR", "reg": "26MDG0023", "wa": "Lakshmi VIT"}]}, {"track": "Track A (ID)", "subject": "Toy Design", "count": 8, "enrolled": [{"name": "AAKASH K V", "reg": "26MDG0009", "wa": "Aakash VIT"}, {"name": "AKAASH P R", "reg": "26MDG0004", "wa": "Akaash VFX VIT"}, {"name": "GURU RAM SARAN K P", "reg": "26MDG0022", "wa": "Guru VIT"}, {"name": "KESHIKA J", "reg": "26MDG0011", "wa": "Keshika VIT"}, {"name": "TAMIL SELVAN C", "reg": "26MDG0007", "wa": "Thamizh Anna VIT"}, {"name": "HARINI M", "reg": "26MDG0015", "wa": "Harini VIT"}, {"name": "MIRDULA M", "reg": "26MDG0019", "wa": "Mirdhula VIT"}, {"name": "LAKSHMI ANANDA KUMAR", "reg": "26MDG0023", "wa": "Lakshmi VIT"}]}, {"track": "Track A (ID)", "subject": "Mobility Design", "count": 5, "enrolled": [{"name": "SARATHISHWARAN M", "reg": "26MDG0016", "wa": "Sarathy VIT"}, {"name": "KESHIKA J", "reg": "26MDG0011", "wa": "Keshika VIT"}, {"name": "PINGALE KUNAL RAJESH", "reg": "26MDG0002", "wa": "~ Kunal Pingale"}, {"name": "TAMIL SELVAN C", "reg": "26MDG0007", "wa": "Thamizh Anna VIT"}, {"name": "TANYA MEHAK P", "reg": "26MDG0013*", "wa": "Tanya VIT"}]}, {"track": "Track A (ID)", "subject": "Retail and Space Design", "count": 3, "enrolled": [{"name": "SAKTHI SANJANA V", "reg": "26MDG0001", "wa": "Sanjana VIT"}, {"name": "SARATHISHWARAN M", "reg": "26MDG0016", "wa": "Sarathy VIT"}, {"name": "KESHIKA J", "reg": "26MDG0011", "wa": "Keshika VIT"}]}, {"track": "Track B (UI/UX)", "subject": "Immersive Experience Design", "count": 12, "enrolled": [{"name": "VIBIN ISAAC S", "reg": "26MDG0020", "wa": "You"}, {"name": "SHRUTI SRINIVASAN", "reg": "26MDG0008", "wa": "Shruti VIT"}, {"name": "AKAASH P R", "reg": "26MDG0004", "wa": "Akaash VFX VIT"}, {"name": "SHREYAS CHERIAN MONCY", "reg": "26MDG0012", "wa": "Shreyas VIT"}, {"name": "LAKSHMI ANANDA KUMAR", "reg": "26MDG0023", "wa": "Lakshmi VIT"}, {"name": "SNEHA SEN", "reg": "26MDG0013", "wa": "~ SNS"}, {"name": "HARSHINI S K", "reg": "26MDG0006", "wa": "Harshini VIT"}, {"name": "ABHI SATOEYA", "reg": "26MDG0003", "wa": "Abhi VIT"}, {"name": "HARINI M", "reg": "26MDG0015", "wa": "Harini VIT"}, {"name": "CHARAN RAJ D K", "reg": "26MDG0018", "wa": "Charan Raj VIT"}, {"name": "MIRDULA M", "reg": "26MDG0019", "wa": "Mirdhula VIT"}, {"name": "SREEJATA MUKHERJEE", "reg": "26MDG0021", "wa": "~ sreejata"}]}, {"track": "Track B (UI/UX)", "subject": "Interaction Design", "count": 10, "enrolled": [{"name": "VIBIN ISAAC S", "reg": "26MDG0020", "wa": "You"}, {"name": "SHRUTI SRINIVASAN", "reg": "26MDG0008", "wa": "Shruti VIT"}, {"name": "SHREYAS CHERIAN MONCY", "reg": "26MDG0012", "wa": "Shreyas VIT"}, {"name": "KESHIKA J", "reg": "26MDG0011", "wa": "Keshika VIT"}, {"name": "TANYA MEHAK P", "reg": "26MDG0013*", "wa": "Tanya VIT"}, {"name": "SNEHA SEN", "reg": "26MDG0013", "wa": "~ SNS"}, {"name": "SAMIKSHA SINHA", "reg": "26MDG0017", "wa": "Samiksha VIT"}, {"name": "ABHI SATOEYA", "reg": "26MDG0003", "wa": "Abhi VIT"}, {"name": "SAMADRITA NANDY", "reg": "26MDG0010", "wa": "~ Disha"}, {"name": "SREEJATA MUKHERJEE", "reg": "26MDG0021", "wa": "~ sreejata"}]}, {"track": "Track B (UI/UX)", "subject": "Design Systems", "count": 6, "enrolled": [{"name": "VIBIN ISAAC S", "reg": "26MDG0020", "wa": "You"}, {"name": "SHRUTI SRINIVASAN", "reg": "26MDG0008", "wa": "Shruti VIT"}, {"name": "SNEHA SEN", "reg": "26MDG0013", "wa": "~ SNS"}, {"name": "SAMIKSHA SINHA", "reg": "26MDG0017", "wa": "Samiksha VIT"}, {"name": "ABHI SATOEYA", "reg": "26MDG0003", "wa": "Abhi VIT"}, {"name": "SREEJATA MUKHERJEE", "reg": "26MDG0021", "wa": "~ sreejata"}]}, {"track": "Track B (UI/UX)", "subject": "Game Design", "count": 5, "enrolled": [{"name": "AAKASH K V", "reg": "26MDG0009", "wa": "Aakash VIT"}, {"name": "LAKSHMI ANANDA KUMAR", "reg": "26MDG0023", "wa": "Lakshmi VIT"}, {"name": "HARSHINI S K", "reg": "26MDG0006", "wa": "Harshini VIT"}, {"name": "MIRDULA M", "reg": "26MDG0019", "wa": "Mirdhula VIT"}, {"name": "SREEJATA MUKHERJEE", "reg": "26MDG0021", "wa": "~ sreejata"}]}, {"track": "Track B (UI/UX)", "subject": "UX Evaluation Methods", "count": 4, "enrolled": [{"name": "VIBIN ISAAC S", "reg": "26MDG0020", "wa": "You"}, {"name": "SHRUTI SRINIVASAN", "reg": "26MDG0008", "wa": "Shruti VIT"}, {"name": "SAMIKSHA SINHA", "reg": "26MDG0017", "wa": "Samiksha VIT"}, {"name": "ABHI SATOEYA", "reg": "26MDG0003", "wa": "Abhi VIT"}]}, {"track": "Track B (UI/UX)", "subject": "Graphics and Information Design", "count": 2, "enrolled": [{"name": "SHRUTI SRINIVASAN", "reg": "26MDG0008", "wa": "Shruti VIT"}, {"name": "SAMADRITA NANDY", "reg": "26MDG0010", "wa": "~ Disha"}]}, {"track": "Track B (UI/UX)", "subject": "Wireframing and Prototyping", "count": 2, "enrolled": [{"name": "SHRUTI SRINIVASAN", "reg": "26MDG0008", "wa": "Shruti VIT"}, {"name": "SAMIKSHA SINHA", "reg": "26MDG0017", "wa": "Samiksha VIT"}]}, {"track": "Track B (UI/UX)", "subject": "Experimental Typography", "count": 1, "enrolled": [{"name": "SAMADRITA NANDY", "reg": "26MDG0010", "wa": "~ Disha"}]}], "timetable": [{"day": "MON", "slot": "M2-M5", "time": "09:00\u201313:00", "half": "am", "code": "MAMDE602", "kind": "T", "title": "Simple Product Design (ID)", "match": "Simple Product Design", "faculty": "Prof. Singhara Kannappan K N", "room": "MGB 110", "emp": "22568", "is_core": false}, {"day": "MON", "slot": "M7-M10", "time": "14:00\u201318:00", "half": "pm", "code": "MAMDE512", "kind": "T", "title": "Systems Thinking", "match": null, "faculty": "Prof. Shyam Kumar S M", "room": "MGB 110", "emp": "22535", "is_core": true}, {"day": "TUE", "slot": "U2-U5", "time": "09:00\u201313:00", "half": "am", "code": "MAMDE510", "kind": "T", "title": "AI for Designers", "match": null, "faculty": "Dr. Lakshmi Priya G G", "room": "MGB 110", "emp": "14040", "is_core": true}, {"day": "TUE", "slot": "U7-U10", "time": "14:00\u201318:00", "half": "pm", "code": "MAMDE504", "kind": "T", "title": "Design Futures", "match": null, "faculty": "Prof. Singhara Kannappan K N", "room": "MGB 110", "emp": "22568", "is_core": true}, {"day": "WED", "slot": "N2-N5", "time": "09:00\u201313:00", "half": "am", "code": "MAMDE602", "kind": "P", "title": "Simple Product Design (ID)", "match": "Simple Product Design", "faculty": "Prof. Singhara Kannappan K N", "room": "MGB 110", "emp": "22568", "is_core": false}, {"day": "WED", "slot": "N7-N10", "time": "14:00\u201318:00", "half": "pm", "code": "MAMDE511", "kind": "T", "title": "Ergonomics and Human Factors", "match": null, "faculty": "Dr. MD. Sarfaraz Alam", "room": "MGB 110", "emp": "23190", "is_core": true}, {"day": "THU", "slot": "R2-R5", "time": "09:00\u201313:00", "half": "am", "code": "MAMDE615", "kind": "T", "title": "Interaction Design (UI/UX)", "match": "Interaction Design", "faculty": "Prof. Asmita Das", "room": "MGB 107A", "emp": "23862", "is_core": false}, {"day": "THU", "slot": "R7-R10", "time": "14:00\u201318:00", "half": "pm", "code": "MAMDE615", "kind": "P", "title": "Interaction Design (UI/UX)", "match": "Interaction Design", "faculty": "Prof. Asmita Das", "room": "MGB 107A", "emp": "23862", "is_core": false}, {"day": "FRI", "slot": "I2-I5", "time": "09:00\u201313:00", "half": "am", "code": "MAMDE605", "kind": "T", "title": "Digital Modelling (ID)", "match": "Digital Modelling", "faculty": "Dr. Rajkumar G", "room": "MGB 110", "emp": "20764", "is_core": false}, {"day": "FRI", "slot": "I2-I5", "time": "09:00\u201313:00", "half": "am", "code": "MAMDE601", "kind": "T", "title": "UX Evaluation Methods (UI/UX)", "match": "UX Evaluation Methods", "faculty": "Prof. Madhuri Sasupilli", "room": "MGB 107A", "emp": "23689", "is_core": false}, {"day": "FRI", "slot": "I7-I10", "time": "14:00\u201318:00", "half": "pm", "code": "MAMDE605", "kind": "P", "title": "Digital Modelling (ID)", "match": "Digital Modelling", "faculty": "Dr. Rajkumar G", "room": "MGB 110", "emp": "20764", "is_core": false}, {"day": "FRI", "slot": "I7-I10", "time": "14:00\u201318:00", "half": "pm", "code": "MAMDE601", "kind": "P", "title": "UX Evaluation Methods (UI/UX)", "match": "UX Evaluation Methods", "faculty": "Prof. Madhuri Sasupilli", "room": "MGB 107A", "emp": "23689", "is_core": false}]};
+
+const subjectMap = {};
+DATA.subjects.forEach(s => subjectMap[s.subject] = s);
+
+const filterSel = document.getElementById('studentFilter');
+DATA.students.forEach(st => {
+  const opt = document.createElement('option');
+  opt.value = st.name;
+  opt.textContent = `${st.reg} — ${st.name}`;
+  filterSel.appendChild(opt);
+});
+
+function switchTab(id, btn) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  btn.classList.add('active');
+}
+
+let allExpanded = false;
+function toggleAllBlocks() {
+  allExpanded = !allExpanded;
+  document.querySelectorAll('.block').forEach(b => b.classList.toggle('open', allExpanded));
+}
+
+function renderTimetable() {
+  const selectedName = filterSel.value;
+  const studentObj = DATA.students.find(s => s.name === selectedName);
+  const note = document.getElementById('filterNote');
+  if (studentObj) {
+    note.textContent = `Highlighting schedule for ${studentObj.name} (${studentObj.reg})`;
+    note.classList.remove('default-note');
+  } else {
+    note.textContent = 'Tap any class block to view enrolled students';
+    note.classList.add('default-note');
+  }
+
+  const mobileWrap = document.getElementById('ttMobile');
+  mobileWrap.innerHTML = '';
+
+  const grid = document.getElementById('ttGrid');
+  grid.innerHTML = `
+    <div class="tt-head">DAY</div>
+    <div class="tt-head">09:00 – 13:00 (Slots 2–5)</div>
+    <div class="tt-head">13:00</div>
+    <div class="tt-head">14:00 – 18:00 (Slots 7–10)</div>
+  `;
+
+  const days = ['MON', 'TUE', 'WED', 'THU', 'FRI'];
+  days.forEach(day => {
+    const dayBlocks = DATA.timetable.filter(b => b.day === day);
+    const amBlocks = dayBlocks.filter(b => b.half === 'am');
+    const pmBlocks = dayBlocks.filter(b => b.half === 'pm');
+
+    // Mobile Day Card
+    const dayCard = document.createElement('div');
+    dayCard.className = 'day-card';
+    dayCard.innerHTML = `
+      <div class="day-header">
+        <strong>${day}</strong>
+        <span>${dayBlocks.length * 4} h slot</span>
+      </div>
+    `;
+
+    const amSection = document.createElement('div');
+    amSection.className = 'half-section';
+    amSection.innerHTML = `<div class="half-label"><span>Morning</span><span>09:00 – 13:00</span></div>`;
+    amBlocks.forEach(b => amSection.appendChild(createBlockEl(b, studentObj)));
+    dayCard.appendChild(amSection);
+
+    const lunchBar = document.createElement('div');
+    lunchBar.className = 'lunch-bar';
+    lunchBar.textContent = '13:00 – 14:00 · LUNCH';
+    dayCard.appendChild(lunchBar);
+
+    const pmSection = document.createElement('div');
+    pmSection.className = 'half-section';
+    pmSection.innerHTML = `<div class="half-label"><span>Afternoon</span><span>14:00 – 18:00</span></div>`;
+    pmBlocks.forEach(b => pmSection.appendChild(createBlockEl(b, studentObj)));
+    dayCard.appendChild(pmSection);
+
+    mobileWrap.appendChild(dayCard);
+
+    // Desktop Grid Row
+    const dayEl = document.createElement('div');
+    dayEl.className = 'tt-day';
+    dayEl.innerHTML = `<strong>${day}</strong><span>${dayBlocks.length * 4} h slot</span>`;
+    grid.appendChild(dayEl);
+
+    grid.appendChild(makeCell(amBlocks, studentObj));
+
+    const lunchEl = document.createElement('div');
+    lunchEl.className = 'tt-lunch';
+    lunchEl.textContent = 'LUNCH';
+    grid.appendChild(lunchEl);
+
+    grid.appendChild(makeCell(pmBlocks, studentObj));
+  });
+}
+
+function createBlockEl(b, studentObj) {
+  const div = document.createElement('div');
+  div.className = `block ${b.kind}` + (allExpanded ? ' open' : '');
+  const subj = b.match ? subjectMap[b.match] : null;
+  const isEnrolled = b.is_core || (studentObj && subj && subj.enrolled.some(e => e.name === studentObj.name));
+
+  if (studentObj) {
+    div.classList.add(isEnrolled ? 'highlighted' : 'dimmed');
+  }
+
+  const countBadge = b.is_core
+    ? `<span class="count-pill">Core (All 23)</span>`
+    : `<span class="count-pill">${subj ? subj.count : 0} students</span>`;
+
+  const namesHtml = b.is_core
+    ? `<div class="block-names"><strong>Core Subject:</strong> All 23 M.Des students</div>`
+    : `<div class="block-names"><strong>Enrolled (${subj.count}):</strong><ol class="names-list">${subj.enrolled.map(e => `<li>${e.name} <span class="reg-muted">(${e.reg})</span></li>`).join('')}</ol></div>`;
+
+  div.innerHTML = `
+    <div class="block-top">
+      <div class="block-badges">
+        <span class="block-code">${b.code} ${b.kind}</span>
+        <span class="slot-pill">${b.slot}</span>
+      </div>
+      ${countBadge}
+    </div>
+    <div class="block-title">${b.title}</div>
+    <div class="block-meta"><span>${b.faculty}</span><span>· ${b.room}</span><span>· ${b.emp}</span></div>
+    ${namesHtml}
+  `;
+  div.onclick = () => div.classList.toggle('open');
+  return div;
+}
+
+function makeCell(blocks, studentObj) {
+  const cell = document.createElement('div');
+  cell.className = 'tt-cell';
+  blocks.forEach(b => {
+    cell.appendChild(createBlockEl(b, studentObj));
+  });
+  return cell;
+}
+
+function renderElectives() {
+  const grid = document.getElementById('electivesGrid');
+  grid.innerHTML = '';
+  DATA.subjects.forEach(s => {
+    const card = document.createElement('div');
+    card.className = 'subj-card';
+    const tagClass = s.track.includes('Track A') ? 'track-a' : 'track-b';
+    card.innerHTML = `
+      <div class="subj-head">
+        <div>
+          <span class="track-tag ${tagClass}">${s.track}</span>
+          <h3>${s.subject}</h3>
+        </div>
+        <span class="count-pill" style="border:1px solid var(--border);">${s.count} votes</span>
+      </div>
+      <ol class="roster">
+        ${s.enrolled.map(e => `<li><strong>${e.name}</strong> <span class="reg">${e.reg}</span></li>`).join('')}
+      </ol>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+function renderStudents(query = '') {
+  const tbody = document.getElementById('studentTableBody');
+  const cardsWrap = document.getElementById('studentCards');
+  tbody.innerHTML = '';
+  cardsWrap.innerHTML = '';
+  const q = query.trim().toLowerCase();
+  DATA.students
+    .filter(st => !q || st.name.toLowerCase().includes(q) || st.reg.toLowerCase().includes(q))
+    .forEach(st => {
+      const pollA = st.track_a.length * 6;
+      const pollB = st.track_b.length * 6;
+      const pollTot = pollA + pollB;
+      const match = (pollA === st.vs_a && pollB === st.vs_b);
+      const badgeHtml = `<span class="${match ? 'badge-ok' : 'badge-diff'}">${match ? 'Match' : 'Diff'}</span>`;
+
+      // Mobile card
+      const card = document.createElement('div');
+      card.className = 'st-card';
+      card.innerHTML = `
+        <div class="st-card-head">
+          <div>
+            <div class="st-name">#${st.sno} · ${st.name}</div>
+            <div class="st-reg">${st.reg}</div>
+          </div>
+          ${badgeHtml}
+        </div>
+        <div class="st-tracks">
+          <div class="st-track-box">
+            <div class="st-track-label">Track A (ID)</div>
+            <div>${st.track_a.length ? st.track_a.join(' · ') : '—'}</div>
+          </div>
+          <div class="st-track-box">
+            <div class="st-track-label">Track B (UI/UX)</div>
+            <div>${st.track_b.length ? st.track_b.join(' · ') : '—'}</div>
+          </div>
+        </div>
+        <div class="st-credits">
+          <div><span>Poll Cr (A/B/Tot)</span><strong>${pollA} / ${pollB} / ${pollTot}</strong></div>
+          <div><span>V-SIGN (A/B/Tot)</span><strong>${st.vs_a} / ${st.vs_b} / ${st.vs_tot}</strong></div>
+        </div>
+      `;
+      cardsWrap.appendChild(card);
+
+      // Desktop table row
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${st.sno}</td>
+        <td><code>${st.reg}</code></td>
+        <td><strong>${st.name}</strong></td>
+        <td>${st.track_a.length ? st.track_a.join('<br>') : '—'}</td>
+        <td>${st.track_b.length ? st.track_b.join('<br>') : '—'}</td>
+        <td>${pollA} / ${pollB} / <strong>${pollTot}</strong></td>
+        <td>${st.vs_a} / ${st.vs_b} / <strong>${st.vs_tot}</strong></td>
+        <td>${badgeHtml}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+}
+
+filterSel.addEventListener('change', renderTimetable);
+document.getElementById('studentSearch').addEventListener('input', e => renderStudents(e.target.value));
+
+renderTimetable();
+renderElectives();
+renderStudents();
+</script>
+</body>
+</html>
